@@ -175,6 +175,12 @@ describe("EODHDClient", () => {
       expect(typeof client.treasury.realYieldRates).toBe("function");
     });
 
+    it("exposes government as a direct property", () => {
+      const client = createClient();
+      expect(client.government).toBeDefined();
+      expect(typeof client.government.congressionalTrades).toBe("function");
+    });
+
     it("exposes cboe as a direct property", () => {
       const client = createClient();
       expect(client.cboe).toBeDefined();
@@ -582,6 +588,41 @@ describe("EODHDClient", () => {
       await client.treasury.realYieldRates();
 
       expect(getCalledUrl(fetch)).toContain("/ust/real-yield-rates");
+    });
+  });
+
+  describe("Government (via direct property)", () => {
+    it("government.congressionalTrades() calls /congressional-trades with filters", async () => {
+      const client = createClient();
+      await client.government.congressionalTrades({ chamber: "senate", "page[limit]": 5 });
+
+      const url = getCalledUrl(fetch);
+      expect(url).toContain("/congressional-trades");
+      expect(url).toContain("chamber=senate");
+      expect(url).toContain("page%5Blimit%5D=5");
+    });
+
+    it("congressionalTrades() sends every filter as a bare query param", async () => {
+      const client = createClient();
+      const filters = {
+        symbol: "BRK.B",
+        chamber: "house",
+        bioguide_id: "S000250",
+        transaction_type: "purchase,sale",
+        transaction_date_from: "2026-01-01",
+        transaction_date_to: "2026-06-30",
+        disclosure_date_from: "2026-01-15",
+        disclosure_date_to: "2026-07-31",
+        "page[offset]": 20,
+        "page[limit]": 100,
+      } as const;
+      await client.congressionalTrades(filters);
+
+      const url = new URL(getCalledUrl(fetch));
+      expect(url.pathname).toBe("/api/congressional-trades");
+      for (const [name, value] of Object.entries(filters)) {
+        expect(url.searchParams.get(name)).toBe(String(value));
+      }
     });
   });
 
