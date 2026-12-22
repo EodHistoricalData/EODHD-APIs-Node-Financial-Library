@@ -2,13 +2,17 @@ import { CalendarApi } from "./api/calendar.js";
 import { CboeApi } from "./api/cboe.js";
 import { CommoditiesApi } from "./api/commodities.js";
 import { CorporateApi } from "./api/corporate.js";
+import { CreditRiskApi } from "./api/creditRisk.js";
 // API modules
 import { EodApi } from "./api/eod.js";
 import { ExchangesApi } from "./api/exchanges.js";
 import { FundamentalsApi } from "./api/fundamentals.js";
 import { GovernmentApi } from "./api/government.js";
+import { InterestRatesApi } from "./api/interestRates.js";
 import { MacroApi } from "./api/macro.js";
 import { NewsApi } from "./api/news.js";
+import { RealEstateApi } from "./api/realEstate.js";
+import { SanctionsApi } from "./api/sanctions.js";
 import { ScreeningApi } from "./api/screening.js";
 import { TreasuryApi } from "./api/treasury.js";
 import { UserApi } from "./api/user.js";
@@ -24,8 +28,15 @@ import type {
   BulkEodParams,
   BulkFundamentalsItem,
   BulkFundamentalsParams,
+  CdsMarketAggregateItem,
+  CdsMarketAggregatesParams,
   CongressionalTradesParams,
   CongressionalTradesResponse,
+  CorporateCmdiItem,
+  CorporateCmdiParams,
+  CorporateHqmYieldItem,
+  CorporateHqmYieldsParams,
+  CreditRiskResponse,
   DateRange,
   DividendDataPoint,
   EconomicEventsParams,
@@ -34,11 +45,17 @@ import type {
   EodParams,
   FundamentalsData,
   FundamentalsParams,
+  FundingStressItem,
+  FundingStressParams,
+  FundingStressResponse,
   HistoricalMarketCapPoint,
   IdMappingItem,
   IdMappingParams,
   InsiderTransactionItem,
   InsiderTransactionsParams,
+  InsiderTransactionsV2Params,
+  InsiderTransactionsV2Response,
+  InterestRatesResponse,
   IntradayDataPoint,
   IntradayParams,
   MacroIndicatorItem,
@@ -47,14 +64,41 @@ import type {
   NewsParams,
   NewsWordWeight,
   NewsWordWeightsParams,
+  PolicyRateItem,
+  PolicyRatesParams,
+  RealEstateCountriesParams,
+  RealEstateCountriesResponse,
+  RealEstateDetailedPricesParams,
+  RealEstateDetailedPricesResponse,
+  RealEstateDetailedSeriesResponse,
+  RealEstateSelectedPricesParams,
+  RealEstateSelectedPricesResponse,
   RealTimeParams,
   RealTimeQuote,
+  ReferenceRateItem,
+  ReferenceRatesParams,
+  SanctionsEntitiesParams,
+  SanctionsEntityItem,
+  SanctionsListResponse,
+  SanctionsProgramItem,
+  SanctionsResponse,
+  SanctionsSourceItem,
+  SanctionsVesselItem,
+  SanctionsVesselsParams,
   ScreenerParams,
   ScreenerResponse,
   SearchParams,
   SearchResult,
   SentimentItem,
   SentimentsParams,
+  SovereignCdsSpreadItem,
+  SovereignCdsSpreadsParams,
+  SovereignCreditRatingItem,
+  SovereignCreditRatingsParams,
+  SovereignDefaultSpreadItem,
+  SovereignDefaultSpreadsParams,
+  SovereignRiskPremiumItem,
+  SovereignRiskPremiumParams,
   SplitDataPoint,
   TechnicalDataPoint,
   TechnicalParams,
@@ -186,6 +230,62 @@ export class EODHDClient {
   readonly commodities: CommoditiesApi;
 
   /**
+   * Credit & Sovereign Risk: sovereign risk premiums, credit ratings, CDS spreads,
+   * default spreads, corporate CMDI, HQM yields, and CDS market aggregates.
+   *
+   * @example
+   * ```ts
+   * const rp = await client.creditRisk.sovereignRiskPremium({ 'filter[country]': 'USA' });
+   * console.log(rp.data[0].country_risk_premium);
+   * ```
+   *
+   * @see https://eodhd.com/financial-apis/credit-and-sovereign-risk-data-api
+   */
+  readonly creditRisk: CreditRiskApi;
+
+  /**
+   * Sanctions: sanctioned entities and vessels, plus programs and sources listings.
+   *
+   * @example
+   * ```ts
+   * const res = await client.sanctions.entities({ country: 'RU', type: 'individual' });
+   * console.log(res.data[0].name);
+   * ```
+   *
+   * @see https://eodhd.com/financial-apis/sanctions-api-ofac-screening-data-entities-vessels
+   */
+  readonly sanctions: SanctionsApi;
+
+  /**
+   * Interest Rates & Spreads: benchmark reference rates, central bank policy rates,
+   * and funding-stress spreads.
+   *
+   * @example
+   * ```ts
+   * const res = await client.interestRates.referenceRates({ 'filter[currency]': 'USD' });
+   * console.log(res.data[0].code, res.data[0].rate);
+   * ```
+   *
+   * @see https://eodhd.com/financial-apis/interest-rates-api-sofr-fed-funds-ecb-boe-policy-rates
+   */
+  readonly interestRates: InterestRatesApi;
+
+  /**
+   * Real Estate: BIS residential property prices — covered countries catalogue,
+   * headline Selected Property Prices (SPP), granular Detailed Property Prices (DPP),
+   * and the DPP series catalogue.
+   *
+   * @example
+   * ```ts
+   * const res = await client.realEstate.selectedPrices('US', { 'filter[type]': 'real' });
+   * console.log(res.data[0].period, res.data[0].value);
+   * ```
+   *
+   * @see https://eodhd.com/financial-apis/real-estate-data-api
+   */
+  readonly realEstate: RealEstateApi;
+
+  /**
    * Marketplace data providers (Unicorn Bay, Praams, InvestVerte).
    *
    * @example
@@ -248,6 +348,10 @@ export class EODHDClient {
     this.treasury = new TreasuryApi(this.http);
     this.cboe = new CboeApi(this.http);
     this.commodities = new CommoditiesApi(this.http);
+    this.creditRisk = new CreditRiskApi(this.http);
+    this.sanctions = new SanctionsApi(this.http);
+    this.interestRates = new InterestRatesApi(this.http);
+    this.realEstate = new RealEstateApi(this.http);
     this.government = new GovernmentApi(this.http);
     this._screening = new ScreeningApi(this.http);
     this._corporate = new CorporateApi(this.http);
@@ -649,7 +753,9 @@ export class EODHDClient {
   // ── Corporate Actions ──
 
   /**
-   * Fetch insider transactions (SEC Form 4 filings).
+   * @deprecated Obsolete legacy endpoint. Use {@link EODHDClient.insiderTransactionsV2} instead.
+   *
+   * Fetch insider transactions (legacy flat schema). Kept for backward compatibility.
    *
    * @param params - Optional ticker code, date range, pagination
    * @returns Array of insider transaction items
@@ -664,6 +770,30 @@ export class EODHDClient {
    */
   insiderTransactions(params?: InsiderTransactionsParams): Promise<InsiderTransactionItem[]> {
     return this._corporate.insiderTransactions(params);
+  }
+
+  /**
+   * Fetch insider transactions v2 — SEC Form 4 filings parsed directly from EDGAR.
+   *
+   * Returns paginated filings with non-derivative (stock) and derivative (options/RSUs/warrants)
+   * transactions plus referenced footnotes. Cost: 10 API calls per request.
+   *
+   * @param symbol - US ticker symbol (e.g. `"AAPL"` or `"AAPL.US"`)
+   * @param params - Optional pagination via `page[offset]` (default 0) and `page[limit]` (default 20, max 100)
+   * @returns Paginated Form 4 filing response with `data`, `meta`, `links`
+   * @throws {@link EODHDError} on API error
+   * @see https://eodhd.com/financial-apis/insider-transactions-api/
+   *
+   * @example
+   * ```ts
+   * const txns = await client.insiderTransactionsV2('AAPL', { 'page[limit]': 5 });
+   * for (const filing of txns.data) {
+   *   console.log(filing.accession_number, filing.filed_at, filing.non_derivative.length);
+   * }
+   * ```
+   */
+  insiderTransactionsV2(symbol: string, params?: InsiderTransactionsV2Params): Promise<InsiderTransactionsV2Response> {
+    return this._corporate.insiderTransactionsV2(symbol, params);
   }
 
   // ── Macro & Economic ──
@@ -760,6 +890,338 @@ export class EODHDClient {
     return this._fundamentals.logoSvg(symbol);
   }
 
+  // ── Credit & Sovereign Risk ──
+
+  /**
+   * Fetch sovereign equity/country risk premiums by country.
+   *
+   * @param params - Optional country, region, as-of date filters, and pagination
+   * @returns Envelope with sovereign risk premium items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const rp = await client.sovereignRiskPremium({ 'filter[country]': 'USA' });
+   * console.log(rp.data[0].country_risk_premium);
+   * ```
+   */
+  sovereignRiskPremium(params?: SovereignRiskPremiumParams): Promise<CreditRiskResponse<SovereignRiskPremiumItem>> {
+    return this.creditRisk.sovereignRiskPremium(params);
+  }
+
+  /**
+   * Fetch sovereign credit ratings (Moody's, S&P, Fitch) by country.
+   *
+   * @param params - Optional country, as-of date filters, and pagination
+   * @returns Envelope with sovereign credit rating items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const r = await client.sovereignCreditRatings({ 'filter[country]': 'USA' });
+   * console.log(r.data[0].sp_rating, r.data[0].fitch_rating);
+   * ```
+   */
+  sovereignCreditRatings(
+    params?: SovereignCreditRatingsParams,
+  ): Promise<CreditRiskResponse<SovereignCreditRatingItem>> {
+    return this.creditRisk.sovereignCreditRatings(params);
+  }
+
+  /**
+   * Fetch sovereign CDS spreads by country.
+   *
+   * @param params - Optional country, as-of date filters, and pagination
+   * @returns Envelope with sovereign CDS spread items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const s = await client.sovereignCdsSpreads({ 'filter[country]': 'USA' });
+   * console.log(s.data[0].cds_spread);
+   * ```
+   */
+  sovereignCdsSpreads(params?: SovereignCdsSpreadsParams): Promise<CreditRiskResponse<SovereignCdsSpreadItem>> {
+    return this.creditRisk.sovereignCdsSpreads(params);
+  }
+
+  /**
+   * Fetch sovereign default spreads by rating.
+   *
+   * @param params - Optional rating, as-of date filters, and pagination
+   * @returns Envelope with sovereign default spread items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const d = await client.sovereignDefaultSpreads({ 'filter[rating]': 'Aaa' });
+   * console.log(d.data[0].default_spread);
+   * ```
+   */
+  sovereignDefaultSpreads(
+    params?: SovereignDefaultSpreadsParams,
+  ): Promise<CreditRiskResponse<SovereignDefaultSpreadItem>> {
+    return this.creditRisk.sovereignDefaultSpreads(params);
+  }
+
+  /**
+   * Fetch corporate credit market distress index (CMDI) time series.
+   *
+   * @param params - Optional from/to date filters and pagination
+   * @returns Envelope with corporate CMDI items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const cmdi = await client.corporateCmdi({ 'filter[from]': '2024-01-01' });
+   * console.log(cmdi.data[0].market_cmdi);
+   * ```
+   */
+  corporateCmdi(params?: CorporateCmdiParams): Promise<CreditRiskResponse<CorporateCmdiItem>> {
+    return this.creditRisk.corporateCmdi(params);
+  }
+
+  /**
+   * Fetch high quality market (HQM) corporate bond yields.
+   *
+   * @param params - Optional CSV tenor/type filters, from/to date filters, and pagination
+   * @returns Envelope with corporate HQM yield items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const y = await client.corporateHqmYields({ 'filter[type]': 'spot' });
+   * console.log(y.data[0].yield_value);
+   * ```
+   */
+  corporateHqmYields(params?: CorporateHqmYieldsParams): Promise<CreditRiskResponse<CorporateHqmYieldItem>> {
+    return this.creditRisk.corporateHqmYields(params);
+  }
+
+  /**
+   * Fetch CDS market aggregates (e.g. gross notional by grade or cleared status).
+   *
+   * @param params - Optional metric, dimension, value, region, from/to date filters, and pagination
+   * @returns Envelope with CDS market aggregate items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const agg = await client.cdsMarketAggregates({ 'filter[metric]': 'gross_notional' });
+   * console.log(agg.data[0].usd_notional_mn);
+   * ```
+   */
+  cdsMarketAggregates(params?: CdsMarketAggregatesParams): Promise<CreditRiskResponse<CdsMarketAggregateItem>> {
+    return this.creditRisk.cdsMarketAggregates(params);
+  }
+
+  // ── Sanctions ──
+
+  /**
+   * Fetch sanctioned entities.
+   *
+   * @param params - Optional source, type, program, country, q (search), active filters, and pagination
+   * @returns Envelope with sanctioned entity items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.sanctionsEntities({ country: 'RU', type: 'individual' });
+   * console.log(res.data[0].name);
+   * ```
+   */
+  sanctionsEntities(params?: SanctionsEntitiesParams): Promise<SanctionsResponse<SanctionsEntityItem>> {
+    return this.sanctions.entities(params);
+  }
+
+  /**
+   * Fetch sanctioned vessels.
+   *
+   * @param params - Optional source, imo, flag, vessel_type, q (minimum 2 characters), program filters, and pagination
+   * @returns Envelope with sanctioned vessel items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.sanctionsVessels({ flag: 'PA' });
+   * console.log(res.data[0].imo_number);
+   * ```
+   */
+  sanctionsVessels(params?: SanctionsVesselsParams): Promise<SanctionsResponse<SanctionsVesselItem>> {
+    return this.sanctions.vessels(params);
+  }
+
+  /**
+   * Fetch the list of sanctions programs with entity counts.
+   *
+   * This endpoint is not paginated and takes no parameters.
+   *
+   * @returns Envelope with sanctions program items (meta and links are empty)
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.sanctionsPrograms();
+   * console.log(res.data[0].program, res.data[0].count);
+   * ```
+   */
+  sanctionsPrograms(): Promise<SanctionsListResponse<SanctionsProgramItem>> {
+    return this.sanctions.programs();
+  }
+
+  /**
+   * Fetch the list of sanctions sources.
+   *
+   * This endpoint is not paginated and takes no parameters.
+   *
+   * @returns Envelope with sanctions source items (meta and links are empty)
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.sanctionsSources();
+   * console.log(res.data[0].name);
+   * ```
+   */
+  sanctionsSources(): Promise<SanctionsListResponse<SanctionsSourceItem>> {
+    return this.sanctions.sources();
+  }
+
+  // ── Interest Rates & Spreads ──
+
+  /**
+   * Fetch benchmark reference rates (e.g. SOFR, SONIA, ESTR).
+   *
+   * @param params - Optional code, supported currency (USD|GBP|EUR), from/to date filters, and pagination
+   * @returns Envelope with reference rate items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.referenceRates({ 'filter[currency]': 'USD' });
+   * console.log(res.data[0].code, res.data[0].rate);
+   * ```
+   */
+  referenceRates(params?: ReferenceRatesParams): Promise<InterestRatesResponse<ReferenceRateItem>> {
+    return this.interestRates.referenceRates(params);
+  }
+
+  /**
+   * Fetch central bank policy rates.
+   *
+   * @param params - Optional code, country, central_bank, from/to date filters, and pagination
+   * @returns Envelope with policy rate items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.policyRates({ 'filter[country]': 'US' });
+   * console.log(res.data[0].central_bank, res.data[0].rate);
+   * ```
+   */
+  policyRates(params?: PolicyRatesParams): Promise<InterestRatesResponse<PolicyRateItem>> {
+    return this.interestRates.policyRates(params);
+  }
+
+  /**
+   * Fetch funding-stress spreads (e.g. spread between two funding legs, in bps).
+   *
+   * Note: this endpoint does not support pagination.
+   *
+   * @param params - Optional code and from/to date filters
+   * @returns Envelope with funding-stress items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.fundingStress({ 'filter[code]': 'EFFR_SOFR' });
+   * console.log(res.data[0].value_bps, res.data[0].formula);
+   * ```
+   */
+  fundingStress(params?: FundingStressParams): Promise<FundingStressResponse<FundingStressItem>> {
+    return this.interestRates.fundingStress(params);
+  }
+
+  // ── Real Estate (BIS Property Prices) ──
+
+  /**
+   * Fetch the catalogue of covered countries and which datasets each carries.
+   *
+   * @param params - Optional sort and pagination
+   * @returns Envelope with country items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.realEstateCountries({ sort: 'name' });
+   * console.log(res.data[0].code, res.data[0].has_spp, res.data[0].has_dpp);
+   * ```
+   */
+  realEstateCountries(params?: RealEstateCountriesParams): Promise<RealEstateCountriesResponse> {
+    return this.realEstate.countries(params);
+  }
+
+  /**
+   * Fetch the headline harmonised Selected Property Prices (SPP) for a country.
+   *
+   * @param code - ISO alpha-2 country code (case-insensitive), e.g. `US`
+   * @param params - Optional type, metric, from/to period filters, sort, and pagination
+   * @returns Envelope with SPP items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.realEstateSelectedPrices('US', { 'filter[metric]': 'yoy' });
+   * console.log(res.data[0].period, res.data[0].value);
+   * ```
+   */
+  realEstateSelectedPrices(
+    code: string,
+    params?: RealEstateSelectedPricesParams,
+  ): Promise<RealEstateSelectedPricesResponse> {
+    return this.realEstate.selectedPrices(code, params);
+  }
+
+  /**
+   * Fetch the granular national Detailed Property Prices (DPP) for a country.
+   *
+   * @param code - ISO alpha-2 country code (case-insensitive), e.g. `AE`
+   * @param params - Optional area, property_type, vintage, freq, from/to filters, sort, and pagination
+   * @returns Envelope with DPP items, meta, and links
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.realEstateDetailedPrices('AE', { 'filter[property_type]': '1' });
+   * console.log(res.data[0].period, res.data[0].value);
+   * ```
+   */
+  realEstateDetailedPrices(
+    code: string,
+    params?: RealEstateDetailedPricesParams,
+  ): Promise<RealEstateDetailedPricesResponse> {
+    return this.realEstate.detailedPrices(code, params);
+  }
+
+  /**
+   * Fetch the catalogue of available DPP series for a country.
+   *
+   * This endpoint is not paginated and takes no query parameters.
+   *
+   * @param code - ISO alpha-2 country code (case-insensitive), e.g. `US`
+   * @returns Envelope with series catalogue items and meta (no links block)
+   * @throws {@link EODHDError} on API error
+   *
+   * @example
+   * ```ts
+   * const res = await client.realEstateDetailedSeries('US');
+   * console.log(res.data[0].title);
+   * ```
+   */
+  realEstateDetailedSeries(code: string): Promise<RealEstateDetailedSeriesResponse> {
+    return this.realEstate.detailedSeries(code);
+  }
+
   congressionalTrades(params?: CongressionalTradesParams): Promise<CongressionalTradesResponse> {
     return this.government.congressionalTrades(params);
   }
@@ -772,8 +1234,8 @@ export class EODHDClient {
    * @param feed - Feed type: `"us"` (trades), `"us-quote"` (quotes), `"forex"`, or `"crypto"`
    * @param symbols - Array of symbols to subscribe to, e.g. `["AAPL", "MSFT"]`
    * @param options - Optional reconnect settings (maxReconnectAttempts, reconnectInterval)
-   * @returns Connected {@link EODHDWebSocket} instance
-   * @see https://eodhd.com/financial-apis/live-realtime-stocks-api/
+   * @returns Connected {@link EODHDWebSocket} instance, typed to the feed
+   * @see https://eodhd.com/financial-apis/new-real-time-data-api-websockets
    *
    * @example
    * ```ts
@@ -783,7 +1245,7 @@ export class EODHDClient {
    * // Later: ws.close();
    * ```
    */
-  websocket(feed: WebSocketFeed, symbols: string[], options?: WebSocketOptions): EODHDWebSocket {
-    return new EODHDWebSocket(this.apiToken, feed, symbols, options).connect();
+  websocket<F extends WebSocketFeed>(feed: F, symbols: string[], options?: WebSocketOptions): EODHDWebSocket<F> {
+    return new EODHDWebSocket<F>(this.apiToken, feed, symbols, options).connect();
   }
 }
