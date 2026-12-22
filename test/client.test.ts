@@ -583,6 +583,29 @@ describe("EODHDClient", () => {
       expect(url).toContain("chamber=senate");
       expect(url).toContain("page%5Blimit%5D=5");
     });
+
+    it("congressionalTrades() sends every filter as a bare query param", async () => {
+      const client = createClient();
+      const filters = {
+        symbol: "BRK.B",
+        chamber: "house",
+        bioguide_id: "S000250",
+        transaction_type: "purchase,sale",
+        transaction_date_from: "2026-01-01",
+        transaction_date_to: "2026-06-30",
+        disclosure_date_from: "2026-01-15",
+        disclosure_date_to: "2026-07-31",
+        "page[offset]": 20,
+        "page[limit]": 100,
+      } as const;
+      await client.congressionalTrades(filters);
+
+      const url = new URL(getCalledUrl(fetch));
+      expect(url.pathname).toBe("/api/congressional-trades");
+      for (const [name, value] of Object.entries(filters)) {
+        expect(url.searchParams.get(name)).toBe(String(value));
+      }
+    });
   });
 
   // ── CBOE (direct property) ──────────────────────────────────────────────

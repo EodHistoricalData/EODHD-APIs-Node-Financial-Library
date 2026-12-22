@@ -24,6 +24,8 @@ import type {
   BulkEodParams,
   BulkFundamentalsItem,
   BulkFundamentalsParams,
+  CongressionalTradesParams,
+  CongressionalTradesResponse,
   DateRange,
   DividendDataPoint,
   EconomicEventsParams,
@@ -756,6 +758,10 @@ export class EODHDClient {
    */
   logoSvg(symbol: Ticker): Promise<ArrayBuffer> {
     return this._fundamentals.logoSvg(symbol);
+  }
+
+  congressionalTrades(params?: CongressionalTradesParams): Promise<CongressionalTradesResponse> {
+    return this.government.congressionalTrades(params);
   }
 
   // ── WebSocket ──

@@ -1016,6 +1016,7 @@ export interface CongressionalTradeMember {
   office: string | null;
   state: string | null;
   party: string | null;
+  caucus: string | null;
   district: number | null;
 }
 
