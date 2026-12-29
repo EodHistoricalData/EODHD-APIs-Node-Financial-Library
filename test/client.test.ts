@@ -763,6 +763,60 @@ describe("EODHDClient", () => {
     });
   });
 
+  // ── Delegation: ETF Holdings ────────────────────────────────────────────
+
+  describe("ETF Holdings delegation", () => {
+    it("exposes etf as a direct property", () => {
+      const client = createClient();
+      expect(typeof client.etf.holdings).toBe("function");
+      expect(typeof client.etf.heldBy).toBe("function");
+    });
+
+    it("etfHoldings() calls /etf/holdings/{ticker} with no pagination", async () => {
+      const client = createClient();
+      await client.etfHoldings("XLE");
+
+      expect(getCalledPathname(fetch)).toBe("/api/etf/holdings/XLE");
+      const p = getCalledParams(fetch);
+      expect(p.has("page[offset]")).toBe(false);
+      expect(p.has("page[limit]")).toBe(false);
+    });
+
+    it("etfHoldings() returns Holdings as a list of positions", async () => {
+      const position = { Code: "XOM", Exchange: "US", "Assets_%": 22.5, Payoff_Profile: "Long" };
+      fetch.mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { Holdings: [position], Holdings_Count: 1 }, meta: [], links: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+
+      const res = await createClient().etfHoldings("XLE");
+      const exxon = res.data.Holdings.find((p) => p.Code === "XOM" && p.Exchange === "US");
+
+      expect(exxon?.["Assets_%"]).toBe(22.5);
+      expect(exxon?.Payoff_Profile).toBe("Long");
+    });
+
+    it("etfHeldBy() calls /etf/security/{ticker}/held-by with page[offset] and page[limit]", async () => {
+      const client = createClient();
+      await client.etfHeldBy("NVDA", { "page[offset]": 0, "page[limit]": 3 });
+
+      expect(getCalledPathname(fetch)).toBe("/api/etf/security/NVDA/held-by");
+      const p = getCalledParams(fetch);
+      expect(p.get("page[offset]")).toBe("0");
+      expect(p.get("page[limit]")).toBe("3");
+    });
+
+    it("etfHeldBy() encodes a ticker with an exchange suffix and sends no pagination by default", async () => {
+      const client = createClient();
+      await client.etfHeldBy("ASML.AS");
+
+      expect(getCalledPathname(fetch)).toBe("/api/etf/security/ASML.AS/held-by");
+      expect(getCalledParams(fetch).has("page[limit]")).toBe(false);
+    });
+  });
+
   // ── Delegation: Sanctions ───────────────────────────────────────────────
 
   describe("Sanctions delegation", () => {
