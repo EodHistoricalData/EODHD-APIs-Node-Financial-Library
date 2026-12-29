@@ -1551,6 +1551,88 @@ export interface RealEstateDetailedSeriesResponse {
   [key: string]: unknown;
 }
 
+// ── Congressional Trades ──
+
+export interface CongressionalTradesParams {
+  /** Filter by a single ticker symbol, e.g. "AAPL". */
+  symbol?: string;
+  /** Filter by chamber of Congress. */
+  chamber?: "senate" | "house";
+  /** Filter by a member's Bioguide ID, e.g. "S000250". */
+  bioguide_id?: string;
+  /** One or more transaction types, comma-separated, e.g. "purchase,sale". */
+  transaction_type?: string;
+  /** Earliest transaction date, YYYY-MM-DD, inclusive. */
+  transaction_date_from?: string;
+  /** Latest transaction date, YYYY-MM-DD, inclusive. */
+  transaction_date_to?: string;
+  /** Earliest disclosure date, YYYY-MM-DD, inclusive. */
+  disclosure_date_from?: string;
+  /** Latest disclosure date, YYYY-MM-DD, inclusive. */
+  disclosure_date_to?: string;
+  "page[limit]"?: number;
+  "page[offset]"?: number;
+}
+
+export interface CongressionalTradeMember {
+  bioguide_id: string | null;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+  office: string | null;
+  state: string | null;
+  party: string | null;
+  caucus: string | null;
+  district: number | null;
+}
+
+export interface CongressionalTradeAsset {
+  symbol: string | null;
+  description: string;
+  asset_type: string;
+}
+
+export interface CongressionalTradeTransaction {
+  type: string;
+  transaction_date: string;
+  disclosure_date: string;
+  owner: string | null;
+  amount_range: string;
+  amount_low: number | null;
+  amount_high: number | null;
+  days_to_disclose: number;
+  is_late: boolean;
+  comment: string | null;
+}
+
+export interface CongressionalTradeSource {
+  filing_url: string;
+  source_system: string;
+  filing_identifier: string;
+}
+
+export interface CongressionalTrade {
+  chamber: string;
+  member: CongressionalTradeMember;
+  asset: CongressionalTradeAsset;
+  transaction: CongressionalTradeTransaction;
+  source: CongressionalTradeSource;
+}
+
+export interface CongressionalTradesResponse {
+  data: CongressionalTrade[];
+  meta: {
+    total: number;
+    page: {
+      offset: number;
+      limit: number;
+    };
+  };
+  links: {
+    next: string | null;
+  };
+}
+
 // ── WebSocket ──
 
 /**
@@ -1761,7 +1843,7 @@ export interface EtfHoldingsGeneral {
   Name: string;
   /** Always `"US"`. */
   Exchange: string;
-  Issuer: string;
+  Issuer: string | null;
   /** Fund type, for example `"etf"`. */
   Fund_Type: string;
   /** Net assets in USD. */
@@ -1772,7 +1854,7 @@ export interface EtfHoldingsGeneral {
   Source: string;
   Is_Complete: boolean;
   /** Share of fund weight whose positions have a ticker, in percent. */
-  "Mapped_Weight_%": number;
+  "Mapped_Weight_%": number | null;
   /** Number of positions in the filing itself. */
   Filed_Positions_Count: number;
   [key: string]: unknown;
@@ -1782,13 +1864,13 @@ export interface EtfHoldingsGeneral {
 export interface EtfHoldingsPosition {
   Code: string | null;
   Exchange: string | null;
-  Name: string;
+  Name: string | null;
   Sector: string | null;
   Industry: string | null;
   /** Country name, for example `"United States"`. */
-  Country: string;
+  Country: string | null;
   /** Two-letter country code. */
-  Country_Code: string;
+  Country_Code: string | null;
   Region: string | null;
   /** Weight in percent. Can be negative; the sum of all weights can be above or below 100. */
   "Assets_%": number;
@@ -1796,14 +1878,18 @@ export interface EtfHoldingsPosition {
   Value_USD: number;
   /** Option or other derivative contract identifier. */
   Contract_Code: string | null;
+  /** Asset category code from the filing, for example `"EC"` (common equity) or `"DBT"` (debt). */
+  Asset_Category: string | null;
+  /** Payoff profile from the filing, for example `"Long"` or `"Short"`. */
+  Payoff_Profile: string | null;
+  /** Maturity date of a debt position. */
+  Maturity_Date: DateString | null;
+  /** Annual coupon rate of a debt position, in percent. */
+  Coupon_Rate: number | null;
+  /** Currency code of the position, as filed. */
+  Currency: string | null;
   [key: string]: unknown;
 }
-
-/**
- * Positions keyed by position key (`CODE.EXCHANGE`, for example `NVDA.US`).
- * Treat keys as opaque: a position without a ticker gets another key.
- */
-export type EtfHoldingsPositions = Record<string, EtfHoldingsPosition>;
 
 /** Long, short and net weight of one asset class, in percent. */
 export interface EtfAssetAllocationItem {
@@ -1851,10 +1937,10 @@ export interface EtfPerformance {
 /** The `data` object of the ETF Holdings response. */
 export interface EtfHoldingsData {
   General: EtfHoldingsGeneral;
-  /** An empty array `[]` (not an object) for a fund with no positions. */
-  Holdings: EtfHoldingsPositions | [];
-  /** The ten largest positions. An empty array `[]` for a fund with no positions. */
-  Top_10_Holdings: EtfHoldingsPositions | [];
+  /** All positions, largest weight first. Find a listed position by `Code` and `Exchange`. */
+  Holdings: EtfHoldingsPosition[];
+  /** The ten largest positions. */
+  Top_10_Holdings: EtfHoldingsPosition[];
   /** Number of entries in `Holdings` (lots of one security are summed). */
   Holdings_Count: number;
   Asset_Allocation: EtfAssetAllocation;
@@ -1886,7 +1972,7 @@ export interface EtfHeldByParams {
 export interface EtfHeldBySecurity {
   ticker: string;
   exchange: string;
-  name: string;
+  name: string | null;
   [key: string]: unknown;
 }
 

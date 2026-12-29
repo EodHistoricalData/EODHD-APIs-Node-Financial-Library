@@ -35,7 +35,7 @@ export class EtfApi {
   /**
    * Fetch the funds that hold a security (beta): GET /etf/security/{ticker}/held-by
    *
-   * Cost: 10 API calls per request. The demo token is rejected (403).
+   * Cost: 10 API calls per request. The demo token works for `VTI` only (403 for other tickers).
    *
    * @param ticker - The security that is looked up: a US ticker (`"NVDA"`) or a foreign ticker with exchange suffix (`"ASML.AS"`)
    * @param params - Optional pagination: `page[offset]` (default 0) and `page[limit]` (default 100, range 1 to 5000)
